@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Account {
+  id                String   @id @default(cuid())
+  name              String
+  username          String   @unique
+  accessToken       String
+  threadsUserId     String?
+  persona           String?
+  systemInstruction String?
+  modelPreference   String   @default("claude-sonnet-4-6")
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  posts           Post[]
+  accountInsights AccountInsight[]
+}
+
+model Post {
+  id            String    @id @default(cuid())
+  accountId     String
+  content       String
+  parts         String?   // JSON string for multi-part threads
+  ctaComment    String?
+  status        String    @default("DRAFT") // DRAFT, SCHEDULED, PUBLISHED, FAILED
+  scheduledAt   DateTime?
+  publishedAt   DateTime?
+  threadMediaId String?
+  permalink     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  account  Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  insights PostInsight[]
+
+  @@index([accountId])
+  @@index([status])
+}
+
+model PostInsight {
+  id         String   @id @default(cuid())
+  postId     String
+  measuredAt DateTime @default(now())
+  views      Int      @default(0)
+  likes      Int      @default(0)
+  replies    Int      @default(0)
+  reposts    Int      @default(0)
+  quotes     Int      @default(0)
+  shares     Int      @default(0)
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+}
+
+model AccountInsight {
+  id         String   @id @default(cuid())
+  accountId  String
+  measuredAt DateTime @default(now())
+  views      Int      @default(0)
+  likes      Int      @default(0)
+  replies    Int      @default(0)
+  followers  Int      @default(0)
+  clicks     Int      @default(0)
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+}
